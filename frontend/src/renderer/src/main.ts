@@ -1,6 +1,5 @@
 import './style.css'
 import type { Lang } from '@exhibition-screens/shared';
-import { getStartupContent } from './data-source';
 
 export let currentLang: Lang = 'fi';
 
@@ -26,6 +25,7 @@ const routes: [RegExp, (match: RegExpExecArray) => HTMLElement][] = [
     el.setAttribute('screen-idx', screenIdx);
     el.setAttribute('species-idx', speciesIdx);
     document.querySelector('x-navbar')?.setAttribute('screen-idx', screenIdx);
+    window.scrollTo({ top: 0, behavior: 'instant' });
     return el;
   }]
 ];
@@ -44,23 +44,34 @@ const renderPage = (el: HTMLElement) => {
   root?.replaceChildren(el);
 };
 
-let renderedPath: string | undefined;
-
 const navigate = () => {
   const fallbackPath = window.config.screenIdx !== undefined ? `/screens/${window.config.screenIdx}` : '/home';
   const path = location.hash.slice(1) || fallbackPath;
   const page = getRoute(path);
   renderPage(page);
-  if (path !== renderedPath && page.localName === 'x-species-card') {
-    window.scrollTo({ top: 0, behavior: 'instant' });
-  }
-  renderedPath = path;
 }
 
 const root = document.querySelector<HTMLElement>('#app')
 
 if (!root) {
   throw new Error('Application root was not found')
+}
+
+function refresh() {
+  document.querySelector('x-navbar')?.remove();
+
+  const navbar = document.createElement('x-navbar');
+  navbar.addEventListener('text-size-changed', event => {
+    const { newSize } = (event as CustomEvent<{ newSize: number }>).detail;
+    document.documentElement.style.fontSize = `${newSize}px`;
+  });
+  navbar.addEventListener('lang-changed', event => {
+    const { newLang } = (event as CustomEvent<{ newLang: Lang }>).detail;
+    currentLang = newLang;
+    refresh();
+  });
+  root?.before(navbar);
+  navigate();
 }
 
 async function start(): Promise<void> {
@@ -73,23 +84,12 @@ async function start(): Promise<void> {
       import('./components/species-card/component'),
     ]);
 
-    const navbar = document.createElement('x-navbar');
-    navbar.addEventListener('text-size-changed', event => {
-      const { newSize } = (event as CustomEvent<{ newSize: number }>).detail;
-      document.documentElement.style.fontSize = `${newSize}px`;
-    });
-    navbar.addEventListener('lang-changed', event => {
-      const { newLang } = (event as CustomEvent<{ newLang: Lang }>).detail;
-      currentLang = newLang;
-      navigate();
-    });
-    root?.before(navbar);
-
     if (status) {
       status.hidden = true;
     }
     window.addEventListener('hashchange', navigate);
-    navigate();
+
+    refresh();
   } catch (error) {
     console.error('Unable to load content.', error);
     if (status) {
