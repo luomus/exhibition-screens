@@ -12,6 +12,7 @@
     "dev": "npm --prefix ../shared run build && npm run dev:app",
     "dev:app": "tsx watch src/index.ts",
     "build": "npm --prefix ../shared run build && tsc -p tsconfig.json",
+    "bundle": "npm --prefix ../shared run build && node esbuild.config.mjs",
     "start": "node dist/index.js",
     "typecheck": "npm --prefix ../shared run build && tsc --noEmit -p tsconfig.json"
   },
@@ -20,6 +21,7 @@
     "express": "^5.3.0"
   },
   "devDependencies": {
+    "esbuild": "^0.25.12",
     "@types/express": "^5.0.6",
     "@types/node": "^24.19.2",
     "tsx": "^4.23.15",
